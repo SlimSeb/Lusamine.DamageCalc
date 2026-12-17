@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write  # needed to create tags and releases
+  packages: write  # needed to push to GitHub Packages
 
 jobs:
   publish:
@@ -51,6 +52,14 @@ jobs:
           dotnet nuget push nupkg/*.nupkg \
             --api-key "${{ secrets.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json
+
+      - name: Publish to GitHub Packages
+        if: steps.tag_check.outputs.exists == 'false'
+        run: |
+          dotnet nuget push nupkg/*.nupkg \
+            --api-key "${{ secrets.GITHUB_TOKEN }}" \
+            --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+            --skip-duplicate
 
       - name: Create GitHub release
         if: steps.tag_check.outputs.exists == 'false'
